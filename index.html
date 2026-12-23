@@ -1,0 +1,44 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Poly Bot">
+<title>Poly Predict Desk</title>
+<style>
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#0b1220;color:#e8eef7;padding:20px 16px 40px}
+h1{font-size:17px;margin:0 0 2px}.sub{color:#8fa3bf;font-size:13px;margin-bottom:18px}
+.eq{font-size:44px;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.card{background:#131e33;border-radius:14px;padding:14px}.k{color:#8fa3bf;font-size:12px}.v{font-size:20px;font-weight:600;margin-top:4px}
+.pos,.hist{background:#131e33;border-radius:14px;padding:14px;margin:10px 0;font-size:14px}
+.g{color:#34d399}.r{color:#f87171}h2{font-size:15px;margin:22px 0 8px}.muted{color:#8fa3bf;font-size:13px}
+</style></head><body>
+<h1>Poly Predict Desk</h1><div class="sub" id="status">Đang tải…</div>
+<div class="eq" id="eq">—</div>
+<div class="grid">
+<div class="card"><div class="k">PnL hôm nay</div><div class="v" id="day">—</div></div>
+<div class="card"><div class="k">PnL tổng</div><div class="v" id="tot">—</div></div>
+<div class="card"><div class="k">Tỉ lệ thắng</div><div class="v" id="wr">—</div></div>
+<div class="card"><div class="k">Ứng viên thể thao</div><div class="v" id="cand">—</div></div>
+</div>
+<h2>Vị thế đang mở</h2><div id="pos"><div class="muted">—</div></div>
+<h2>Lệnh gần nhất</h2><div id="hist"></div>
+<script>
+const URL_="https://gist.githubusercontent.com/Gonproshot/0e18a807f8e466d5083f42c9be481d01/raw/popup.json";
+const f=n=>(n>=0?"+":"")+"$"+Math.abs(n).toFixed(2), c=n=>n>=0?"g":"r";
+async function load(){
+ try{
+  const d=await (await fetch(URL_+"?t="+Date.now())).json();
+  const age=Math.round((Date.now()-d.heartbeatMs)/1000);
+  status.textContent=(age<120?"● Bot đang chạy":"● Bot mất heartbeat "+age+"s")+" · cập nhật "+new Date(d.exportedMs).toLocaleTimeString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})+" GMT+7";
+  eq.textContent="$"+d.equityUsd.toFixed(2);
+  const day=d.equityUsd-(d.dayStartEquityUsd||d.equityUsd);
+  dayEl=document.getElementById("day"); dayEl.textContent=f(day); dayEl.className="v "+c(day);
+  const tot=d.stats?d.stats.realizedPnlUsd:0, t=document.getElementById("tot"); t.textContent=f(tot); t.className="v "+c(tot);
+  wr.textContent=d.stats?Math.round(100*d.stats.wins/Math.max(1,d.stats.trades))+"% ("+d.stats.wins+"W/"+d.stats.losses+"L)":"—";
+  cand.textContent=d.sports?d.sports.candidates:"—";
+  pos.innerHTML=d.positions.length?d.positions.map(p=>`<div class="pos"><b>${p.outcome}</b> · ${p.market}<br><span class="muted">vào ${p.entryPx.toFixed(3)} · stake $${p.stakeUsd.toFixed(2)}</span> <span class="${c(p.unrealizedUsd||0)}">${p.unrealizedUsd!=null?f(p.unrealizedUsd):""}</span></div>`).join(""):'<div class="muted">Không có vị thế mở</div>';
+  hist.innerHTML=(d.history||[]).slice().reverse().map(h=>`<div class="hist"><b>${h.outcome}</b> · ${h.market}<br><span class="muted">${h.entryPx.toFixed(3)} → ${(h.exitPx||0).toFixed(3)} · stake $${h.stakeUsd.toFixed(2)}</span> <span class="${c(h.netPnlUsd)}">${f(h.netPnlUsd)}</span></div>`).join("");
+ }catch(e){status.textContent="Không tải được dữ liệu, thử lại sau";}
+}
+load(); setInterval(load,15000);
+</script></body></html>
